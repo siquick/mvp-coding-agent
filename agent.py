@@ -1,20 +1,14 @@
 import os
-import sys
 import json
 from dotenv import load_dotenv
 from openai import OpenAI
 from tools import (
     tools,
-    execute_read_tool,
-    execute_write_tool,
-    ReadArgs,
-    WriteArgs,
     BashArgs,
     execute_bash_tool,
 )
 
 load_dotenv()
-
 api_key = os.getenv("OPENAI_API_KEY")
 
 if not api_key:
@@ -24,11 +18,7 @@ client = OpenAI(
     api_key=api_key,
 )
 
-# query = sys.argv[1]
-
 executors = {
-    "read_tool": (ReadArgs, execute_read_tool),
-    "write_tool": (WriteArgs, execute_write_tool),
     "bash_tool": (BashArgs, execute_bash_tool),
 }
 
@@ -46,7 +36,8 @@ while True:
         tools=tools,
     )
 
-    max_turns = 20
+    # Max number of tool calls - you'd want to increase this for more complex tasks
+    max_turns = 10
     turn = 0
 
     while turn < max_turns:
@@ -58,7 +49,7 @@ while True:
         for item in response.output:
             if item.type == "function_call":
                 saw_tool_call = True
-                print(f"Calling {item.name}")
+                print(f"Tool {item.name} called")
 
                 if item.name not in executors:
                     raise ValueError(f"Unknown tool: {item.name}")
@@ -66,6 +57,9 @@ while True:
                 args_cls, executor = executors[item.name]
                 args = args_cls.model_validate(json.loads(item.arguments))
                 result = executor(args)
+
+                # Uncomment if you want to see all the tool call results
+                # print(f"Tool ${item.name} result: \n\n-----\n{result}\n-----\n\n")
 
                 tool_outputs.append(
                     {
@@ -76,7 +70,7 @@ while True:
                 )
 
         if not saw_tool_call:
-            # Model is done
+            # Done - output the result to the user and wait for new input
             print(response.output_text)
             break
 
