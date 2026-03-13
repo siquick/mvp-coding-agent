@@ -22,19 +22,21 @@ executors = {
     "bash_tool": (BashToolArgs, execute_bash_tool),
 }
 
-user_input = []
+conversation_response_id = None
 while True:
     cli_input = input("> ")
     if not cli_input.strip():
         continue
 
-    user_input.append({"role": "user", "content": cli_input})
+    response_args = {
+        "model": "gpt-5.1-codex-mini",
+        "input": cli_input,
+        "tools": tools,
+    }
+    if conversation_response_id is not None:
+        response_args["previous_response_id"] = conversation_response_id
 
-    response = client.responses.create(
-        model="gpt-5.1-codex-mini",
-        input=user_input,
-        tools=tools,
-    )
+    response = client.responses.create(**response_args)
 
     # Max number of tool calls - you'd want to increase this for more complex tasks
     max_turns = 10
@@ -72,6 +74,7 @@ while True:
         if not saw_tool_call:
             # Done - output the result to the user and wait for new input
             print(response.output_text)
+            conversation_response_id = response.id
             break
 
         response = client.responses.create(
