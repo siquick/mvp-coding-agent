@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from tools import (
     tools,
-    BashArgs,
+    BashToolArgs,
     execute_bash_tool,
 )
 
@@ -19,7 +19,7 @@ client = OpenAI(
 )
 
 executors = {
-    "bash_tool": (BashArgs, execute_bash_tool),
+    "bash_tool": (BashToolArgs, execute_bash_tool),
 }
 
 user_input = []
